@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fafafa;
+  --foreground: #18181b;
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* react-quill — dark mode */
+.dark .ql-toolbar.ql-snow,
+.dark .ql-container.ql-snow {
+  border-color: rgb(63 63 70);
+  background: rgb(9 9 11);
+}
+.dark .ql-toolbar.ql-snow .ql-stroke {
+  stroke: rgb(212 212 216);
+}
+.dark .ql-toolbar.ql-snow .ql-fill {
+  fill: rgb(212 212 216);
+}
+.dark .ql-editor.ql-blank::before {
+  color: rgb(113 113 122);
+}
+.dark .ql-snow .ql-picker {
+  color: rgb(228 228 231);
+}
+.dark .ql-snow .ql-picker-options {
+  background: rgb(24 24 27);
+  border-color: rgb(63 63 70);
+}

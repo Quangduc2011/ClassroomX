@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  teacher
+  student
+}
+
+enum ClassMemberRole {
+  teacher
+  student
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  displayName  String   @map("display_name")
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  ownedClasses              Class[]             @relation("ClassOwner")
+  memberships               ClassMember[]
+  submissions               Submission[]
+  messages                  Message[]
+  notifications             Notification[]
+  attendanceRecords         AttendanceRecord[]
+  attendanceSessionsCreated AttendanceSession[] @relation("SessionCreator")
+}
+
+model Class {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId   String   @map("owner_id")
+  joinCode  String   @unique @map("join_code")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  owner              User                @relation("ClassOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members            ClassMember[]
+  assignments        Assignment[]
+  messages           Message[]
+  attendanceSessions AttendanceSession[]
+
+  @@index([ownerId])
+}
+
+model ClassMember {
+  id       String          @id @default(uuid())
+  userId   String          @map("user_id")
+  classId  String          @map("class_id")
+  role     ClassMemberRole
+  joinedAt DateTime        @default(now()) @map("joined_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classId])
+  @@index([classId])
+  @@index([userId])
+}
+
+model Assignment {
+  id            String   @id @default(uuid())
+  classId       String   @map("class_id")
+  title         String
+  description   String?  @db.Text
+  attachmentUrl String?  @map("attachment_url")
+  deadline      DateTime
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([classId])
+  @@index([deadline])
+}
+
+model Submission {
+  id           String   @id @default(uuid())
+  assignmentId String   @map("assignment_id")
+  userId       String   @map("user_id")
+  content      String?  @db.Text
+  fileUrl      String?  @map("file_url")
+  grade        Decimal? @db.Decimal(5, 2)
+  comment      String?  @db.Text
+  submittedAt  DateTime @default(now()) @map("submitted_at")
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, userId])
+  @@index([assignmentId])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  classId   String   @map("class_id")
+  userId    String   @map("user_id")
+  content   String?  @db.Text
+  fileUrl   String?  @map("file_url")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model AttendanceSession {
+  id          String   @id @default(uuid())
+  classId     String   @map("class_id")
+  sessionDate DateTime @map("session_date") @db.Date
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  class     Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy User                 @relation("SessionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  records   AttendanceRecord[]
+
+  @@unique([classId, sessionDate])
+  @@index([classId])
+}
+
+model AttendanceRecord {
+  id        String   @id @default(uuid())
+  sessionId String   @map("session_id")
+  userId    String   @map("user_id")
+  status    String
+  markedAt  DateTime @default(now()) @map("marked_at")
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  content   String
+  type      String   @default("general")
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
